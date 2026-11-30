@@ -1,6 +1,6 @@
 # Raddest DNS and Bull Run migration
 
-Updated November 29, 2026. Move the existing zone and deploy the site storage into one resource group, `Personal.Workload.Raddest.RG`. This supersedes the draft with separate DNS and website groups. Six sibling roots use the Personal state account and separate state keys. The Entra verification record has a lifecycle independent of the website.
+Updated November 29, 2026. Move the existing zone and deploy the site storage into one resource group, `Personal.Workload.Raddest.RG`. This supersedes the draft with separate DNS and website groups. Seven sibling roots use the Personal state account and separate state keys. The Entra verification record has a lifecycle independent of the website.
 
 ## [x] Inventory the live zone
 
@@ -12,20 +12,21 @@ An isolated OpenTofu plan against the original group returned `2 to import, 0 to
 
 ## [x] Prepare the consolidated source
 
-The [Raddest group tree](../sub/aafc/rg/Personal.Workload.Raddest.RG/) has six independent roots:
+The [Raddest group tree](../sub/aafc/rg/Personal.Workload.Raddest.RG/) has seven independent roots.
 
 | Root | Owns |
 | --- | --- |
 | [resource_group](../sub/aafc/rg/Personal.Workload.Raddest.RG/resource_group/) | The single destination resource group. All component roots look it up. |
 | [dns](../sub/aafc/rg/Personal.Workload.Raddest.RG/dns/) | Adoption of the moved zone and its apex TXT set, both with destroy protection. |
 | [website_dns](../sub/aafc/rg/Personal.Workload.Raddest.RG/website_dns/) | The new apex A alias to Traefik's Azure public IP. |
-| [storage_account](../sub/aafc/rg/Personal.Workload.Raddest.RG/storage_account/) | Private Blob storage and the [placeholder HTML](../sub/aafc/rg/Personal.Workload.Raddest.RG/storage_account/bull-run.html). |
+| [storage_account](../sub/aafc/rg/Personal.Workload.Raddest.RG/storage_account/) | The storage account and private `webcontent` container. |
+| [storage_account_content](../sub/aafc/rg/Personal.Workload.Raddest.RG/storage_account_content/) | Uploads the local Kriegsspiel build into the private container. |
 | [kubernetes](../sub/aafc/rg/Personal.Workload.Raddest.RG/kubernetes/) | NGINX and its read-only Blob CSI mount, serving the exact `/bull-run` path. |
 | [certificate](../sub/aafc/rg/Personal.Workload.Raddest.RG/certificate/) | The ACME Issuer, certificate request through Ingress, and host-specific routes. |
 
 Each backend uses `personalcorestatefile/statefiles` with key `resource-groups/Personal.Workload.Raddest.RG/<root>.tfstate`. Separating `dns` from `website_dns` preserves the existing records during adoption before adding the website alias.
 
-All six consolidated roots passed recursive reflow and `tofu validate` after their group lookups, import IDs, state keys and paths were updated. Provider initialization for validation used `tofu init -backend=false`. The earlier seven-root checks and live read-only rehearsals are historical evidence; deployment plans must use this consolidated source.
+The six roots in the original consolidated layout passed recursive reflow and `tofu validate`. The later content split adds a seventh root and keeps the existing storage account and container state in place.
 
 ## [ ] Move and adopt the existing zone
 
@@ -37,6 +38,6 @@ All six consolidated roots passed recursive reflow and `tofu validate` after the
 
 ## [ ] Publish Bull Run
 
-Use the resource group already created for the zone. Apply its `storage_account` root, then `kubernetes`. Verify the mounted HTML through the ClusterIP service before opening the public route. Apply `certificate` with the production ACME endpoint and publish the apex A alias through `website_dns`. The issuer needs public DNS and port 80 to complete HTTP-01. Verify trusted HTTPS with HTTP 200 and `text/html` at `https://raddest.ca/bull-run`, HTTP redirect for that path, HTTP 404 at `/`, and the original apex TXT and NS answers. The host-specific routes keep Traefik from serving the shared NGINX Hello fallback on this domain.
+Use the resource group already created for the zone. Apply `storage_account`, [upload the build](../sub/aafc/rg/Personal.Workload.Raddest.RG/storage_account_content/), then roll out `kubernetes`. Verify `/bull-run` and its linked review page through the ClusterIP Service.
 
-The user will supply the final HTML later. Replace the placeholder file through the storage root and verify the public response again.
+To publish the route, apply `certificate` with the production ACME endpoint and publish the apex A alias through `website_dns`. The issuer needs public DNS and port 80 to complete HTTP-01. Verify trusted HTTPS with HTTP 200 and `text/html` for `/bull-run` and `/chunks/vision/centreville/review.html`, an HTTP redirect for `/bull-run`, HTTP 404 at `/`, and the original apex TXT and NS answers.

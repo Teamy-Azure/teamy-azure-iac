@@ -53,7 +53,8 @@ resource "kubernetes_deployment_v1" "frontend" {
               storageAccount = data.azurerm_storage_account.main.name
               secretName = kubernetes_secret_v1.storage.metadata[0].name
               secretNamespace = kubernetes_namespace_v1.this.metadata[0].name
-              mountOptions = "-o allow_other --file-cache-timeout-in-seconds=120"
+              protocol = "fuse2"
+              mountOptions = "-o allow_other --disable-kernel-cache=true --file-cache-timeout=0 --attr-cache-timeout=0"
             }
           }
         }
