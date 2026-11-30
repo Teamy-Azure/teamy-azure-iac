@@ -1,0 +1,42 @@
+# Raddest DNS and Bull Run migration
+
+Updated November 29, 2026. Move the existing zone and deploy the site storage into one resource group, `Personal.Workload.Raddest.RG`. This supersedes the draft with separate DNS and website groups. Six sibling roots use the Personal state account and separate state keys. The Entra verification record has a lifecycle independent of the website.
+
+## [x] Inventory the live zone
+
+Azure hosts `raddest.ca` in `CACN-Raddest-DNS-RG`. The zone has no tags and contains its generated NS and SOA sets and a single apex TXT value, `MS=ms36631124`, with a 3600-second TTL. The apex has no A or AAAA record. Namecheap already delegates to Azure's four `ns*-01.azure-dns.*` servers. Recheck these facts immediately before the move.
+
+The read-only inventory preceded the single-group decision and found both earlier destination groups absent. Verify that `Personal.Workload.Raddest.RG` is absent before its creation plan. Azure reported no locks in the source group and no direct role assignments on the zone or apex TXT. The `personalraddestwebsite` account name was available, Personal-AKS has the Blob CSI driver enabled, and Traefik uses a Standard IPv4 public IP.
+
+An isolated OpenTofu plan against the original group returned `2 to import, 0 to add, 0 to change, 0 to destroy`. The separate apex alias rehearsal selected the live Traefik IP resource and proposed only one record addition. These read-only rehearsals used equivalent declarations from the earlier layout, with the original group substituted and an empty local backend. They did not move resources or establish destination state. The consolidated roots need their own reviewed plans, and DNS adoption must use the actual post-move IDs.
+
+## [x] Prepare the consolidated source
+
+The [Raddest group tree](../sub/aafc/rg/Personal.Workload.Raddest.RG/) has six independent roots:
+
+| Root | Owns |
+| --- | --- |
+| [resource_group](../sub/aafc/rg/Personal.Workload.Raddest.RG/resource_group/) | The single destination resource group. All component roots look it up. |
+| [dns](../sub/aafc/rg/Personal.Workload.Raddest.RG/dns/) | Adoption of the moved zone and its apex TXT set, both with destroy protection. |
+| [website_dns](../sub/aafc/rg/Personal.Workload.Raddest.RG/website_dns/) | The new apex A alias to Traefik's Azure public IP. |
+| [storage_account](../sub/aafc/rg/Personal.Workload.Raddest.RG/storage_account/) | Private Blob storage and the [placeholder HTML](../sub/aafc/rg/Personal.Workload.Raddest.RG/storage_account/bull-run.html). |
+| [kubernetes](../sub/aafc/rg/Personal.Workload.Raddest.RG/kubernetes/) | NGINX and its read-only Blob CSI mount, serving the exact `/bull-run` path. |
+| [certificate](../sub/aafc/rg/Personal.Workload.Raddest.RG/certificate/) | The ACME Issuer, certificate request through Ingress, and host-specific routes. |
+
+Each backend uses `personalcorestatefile/statefiles` with key `resource-groups/Personal.Workload.Raddest.RG/<root>.tfstate`. Separating `dns` from `website_dns` preserves the existing records during adoption before adding the website alias.
+
+All six consolidated roots passed recursive reflow and `tofu validate` after their group lookups, import IDs, state keys and paths were updated. Provider initialization for validation used `tofu init -backend=false`. The earlier seven-root checks and live read-only rehearsals are historical evidence; deployment plans must use this consolidated source.
+
+## [ ] Move and adopt the existing zone
+
+1. Apply `Personal.Workload.Raddest.RG/resource_group` once. This group will hold both the moved zone and the new storage account. Pause the legacy DNS, Entra TXT and Namecheap Terraform runs in `ca.raddest.iac`. Back up both legacy state blobs, `CACN-Raddest-DNS-RG dns.tfstate` and `CACN-Raddest-DNS-RG entra domain.tfstate`, from `terraformproddwvc87/statefiles`. Save the current zone ID, name servers, record sets and any access assignments scoped to the zone.
+2. Call ARM `validateMoveResources` with the existing zone as the sole resource and `Personal.Workload.Raddest.RG` as the target. Wait for HTTP 204, then move the zone with `az resource move --destination-group Personal.Workload.Raddest.RG --ids <source-zone-id>`. Azure moves the child record sets with the zone. [Azure resource move guidance](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/move-resource-group-and-subscription)
+3. Compare the Azure record sets and the public delegation with the saved values. Azure preserves assigned DNS name servers during a resource-group move. [Azure DNS move behavior](https://learn.microsoft.com/en-us/azure/dns/dns-faq#can-i-move-an-azure-dns-zone-between-resource-groups-or-between-subscriptions)
+4. Review and apply the consolidated `dns` root's saved plan against the moved resources. Expect exactly two imports, zero additions, zero changes and zero destroys. Re-plan for no changes. Replace the old `azurerm_dns_zone.main` and `azurerm_dns_txt_record.raddest-entra` resource declarations in their respective legacy roots with `removed` blocks using `destroy = false`. Review those plans before applying the state-only changes. Keep the legacy writers paused through this handoff; removing state alone while retaining the old resource declarations would allow a later run to recreate the old zone.
+5. Point the legacy Namecheap zone lookup to `Personal.Workload.Raddest.RG` explicitly if that root remains in use. Its plan should show the same name servers. Preserve the old resource-group root and backend until its remaining contents and retirement are reviewed separately.
+
+## [ ] Publish Bull Run
+
+Use the resource group already created for the zone. Apply its `storage_account` root, then `kubernetes`. Verify the mounted HTML through the ClusterIP service before opening the public route. Apply `certificate` with the production ACME endpoint and publish the apex A alias through `website_dns`. The issuer needs public DNS and port 80 to complete HTTP-01. Verify trusted HTTPS with HTTP 200 and `text/html` at `https://raddest.ca/bull-run`, HTTP redirect for that path, HTTP 404 at `/`, and the original apex TXT and NS answers. The host-specific routes keep Traefik from serving the shared NGINX Hello fallback on this domain.
+
+The user will supply the final HTML later. Replace the placeholder file through the storage root and verify the public response again.

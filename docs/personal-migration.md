@@ -300,7 +300,7 @@ locations vary by machine; no literal machine path is needed or persisted.
 | `CACN-ClusterWorkload-Benthic-azurewebsiets-PROD-RG` | Migrate | `Personal.Workload.AKS.azurewebsiets.RG`; explicitly move the existing `azurewebsiets.net` zone with records, then reconcile IDs, access and certificate solvers before later traffic cutover. |
 | `CACN-ClusterWorkload-Benthic-nginx-PROD-RG` | Migrate | `Personal.Workload.AKS.NGINX-Hello.RG` for hello storage and replacement runtime, per U42. Preserve content and reconcile storage ownership/IDs during the later move or transfer. |
 | `CACN-ClusterWorkload-Benthic-sfm-website-PROD-RG` | Migrate | `Personal.Workload.AKS.SFM-Website.RG`. |
-| `CACN-Raddest-DNS-RG` | Ignore in this phase | Preserve group, zone and records here. The separately planned Raddest move is the user's analogy for the azurewebsiets move, not an instruction to execute it now. |
+| `CACN-Raddest-DNS-RG` | Separate follow-on | The [Raddest migration](raddest-migration.md) moves the existing zone and records into `Personal.Workload.Raddest.RG`, which also holds the new Bull Run site storage. Its six sibling roots keep the single resource group, DNS adoption, website DNS, storage, Kubernetes runtime and certificates independently stateful. This supersedes the earlier Raddest ignore disposition only for that follow-on. |
 | `CACN-Terraform-PROD-RG` | Ignore | Preserve shared legacy backend while consumers are migrated. |
 | `MC_CACN-Cluster-Benthic-PROD-RG_Benthic-PROD-AKS_canadacentral` | Migrate with AKS | Managed by AKS; do not adopt, rename, move or delete independently. |
 | `NetworkWatcherRG` | Ignore | Preserve. |
