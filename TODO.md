@@ -1,2 +1,1 @@
-- create budget alerts with action group for emailing (task `2.7` in [docs/personal-migration.md](docs/personal-migration.md))
 - migrate and retire remaining legacy/reference RGs (`CACN-Terraform-PROD-RG`, `TEAMY-NETWORK-RG`, `Teamy-Infrastructure-as-Code-RG`, `Teamy-Hub-AZDO-AgentPool-1-DEV-VMSS-RG`, `Teamy-Workload-MyFirstWorkload-DEV-RG`) under `Work.Reference.Core.*` and `Work.Reference.Workload.*` (tasks `2.1`–`2.2` in [docs/personal-migration.md](docs/personal-migration.md))

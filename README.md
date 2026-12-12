@@ -19,6 +19,7 @@ belong directly in source. Generated IDs use fixed-name data lookups. The
 | `Personal.Core.StateFile.RG` | Deployed state storage (`personalcorestatefile`) and private `statefiles` container (2 local bootstrap roots). |
 | `Personal.Core.Networking.RG` | Deployed `10.204.0.0/16` VNet, reserved subnets, and state-account subnet access (3 roots). |
 | `Personal.Core.AKS.RG` | Deployed `Personal-AKS` (1.35.8), Traefik v3.7.14, and cert-manager v1.21.2 (4 roots). |
+| `Personal.Core.Budget.RG` | Deployed RG, global email Action Group (`personal-billing-email`), and $200 CAD monthly subscription budget (`personal-monthly-200`) (2 roots). |
 | `Personal.Workload.AKS.NGINX-Hello.RG` | Deployed RG, adopted `nginxhellowebft3xik` storage, and Kubernetes runtime (3 roots). |
 | `Personal.Workload.AKS.SFM-Website.RG` | Deployed RG, adopted `sfmwebsiteprod` storage and `superfactorymanager.ca` DNS, identity, website, and DNS-01 certificates (6 roots). |
 | `Personal.Workload.AKS.azurewebsiets.RG` | Deployed RG, adopted `azurewebsietsweba3bky` storage and `azurewebsiets.net` DNS, identity, website, and DNS-01 certificates (6 roots). |
@@ -60,22 +61,23 @@ in the separate `Reference-Architecture` repository.
 
 ## Migration status
 
-**Personal migration complete (2026-12-12):** All 36 Personal roots (2 local
-bootstrap roots and 34 remote Azure-backed roots across 8 Personal groups plus
+**Personal migration complete (2026-12-12):** All 38 Personal roots (2 local
+bootstrap roots and 36 remote Azure-backed roots across 9 Personal groups plus
 the AKS-managed `Personal.Core.AKS.Nodes.RG`) are deployed, verified drift-free,
 and backed up under `ignore/`. All five workloads serve live traffic on
 `Personal-AKS`: `superfactorymanager.ca`, `azurewebsiets.net`,
 `github-readme-stats.teamdman.ca`, `raddest.ca` / `kriegsspiel.raddest.ca`, and
-NGINX hello.
+NGINX hello, and subscription budget alerts (`personal-monthly-200` at 50%/80%
+Actual and 100% Forecasted) are active under `Personal.Core.Budget.RG`.
 
 The retired legacy groups (`CACN-Cluster-Benthic-PROD-RG` plus its managed node
 group, `CACN-ClusterWorkload-Benthic-{nginx,sfm-website,azurewebsiets}-PROD-RG`,
 `TEAMY-GitHub-README-Stats-RG`, `CACN-Raddest-DNS-RG`,
 `CACN-CloudTerrastodon-Test-RG`, and `TEAMY-AI-PROD-RG`) have been deleted after
-backing up all legacy states and content. Remaining follow-ups in
-[docs/personal-migration.md](docs/personal-migration.md) are subscription budget
-alerts (`2.7`) and migrating/retiring the remaining five legacy/reference groups
-under `Work.Reference.Core.*` and `Work.Reference.Workload.*` (`2.1`–`2.2`).
+backing up all legacy states and content. Remaining follow-up in
+[docs/personal-migration.md](docs/personal-migration.md) is migrating/retiring
+the remaining five legacy/reference groups under `Work.Reference.Core.*` and
+`Work.Reference.Workload.*` (`2.1`–`2.2`).
 
 ### Historical rollout log
 
@@ -216,9 +218,9 @@ The original operator's access was verified during bootstrap. Later authorized
 deployments must create each remaining `resource_group/` before its sibling
 components. Networking followed that order on 18 October 2026.
 
-All 34 Personal remote Azure backends are fully specified as literals in each
+All 36 Personal remote Azure backends are fully specified as literals in each
 root's `terraform.backend.tf`, using Entra and Azure CLI authentication; the 2
-bootstrap roots retain their local backends. All 36 Personal roots are deployed
+bootstrap roots retain their local backends. All 38 Personal roots are deployed
 and verified with zero drift as of 2026-12-12. (Historical October–November
 milestones below are preserved for provenance.)
 

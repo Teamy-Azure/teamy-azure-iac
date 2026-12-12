@@ -1,12 +1,12 @@
 # Personal and reference architecture migration
 
-**Plan status:** Personal migration complete (all 36 Personal roots deployed across 8 Personal groups plus the AKS-managed node group; Benthic, `CACN-Raddest-DNS-RG`, `CACN-CloudTerrastodon-Test-RG`, and `TEAMY-AI-PROD-RG` deleted). Next work items: subscription budget alerts (`2.7`), followed by Reference Architecture migration and legacy cleanup under `Work.Reference.Core.*` / `Work.Reference.Workload.*` (`2.1`–`2.2`).
+**Plan status:** Personal migration complete (all 38 Personal roots deployed across 9 Personal groups plus the AKS-managed node group, including monthly $200 CAD subscription budget alerts under `Personal.Core.Budget.RG`; Benthic, `CACN-Raddest-DNS-RG`, `CACN-CloudTerrastodon-Test-RG`, and `TEAMY-AI-PROD-RG` deleted). Remaining work: Reference Architecture migration and legacy cleanup under `Work.Reference.Core.*` / `Work.Reference.Workload.*` (`2.1`–`2.2`).
 
 **Primary implementation root:** `teamy-azure-iac` repository root.
 
 **Last updated:** 2026-12-12.
 
-**Intent audit:** Rechecked through U58. U52–U57 record the OpenTofu deployment, schema-deprecation fixes (plus `Cloud-Terrastodon#58`), persistent-resource moves/adoptions, DNS cutovers, and deletion of Benthic, `CACN-Raddest-DNS-RG`, `CACN-CloudTerrastodon-Test-RG`, and `TEAMY-AI-PROD-RG`. U58 adds the budget-alert plan (`2.7`) and supersedes U05's `Reference-Architecture.*` prefix with `Work.Reference.Core.*` and `Work.Reference.Workload.*` for retiring the remaining five legacy/reference groups. Prior evidence covers Stats private/public cutover (`U45`–`U51`), input-example cleanup, cert-manager deployment, the AKS workload layout, NGINX hello, and Phase 1 source completion (`U01`–`U44`).
+**Intent audit:** Rechecked through U59. U52–U57 record the OpenTofu deployment, schema-deprecation fixes (plus `Cloud-Terrastodon#58`), persistent-resource moves/adoptions, DNS cutovers, and deletion of Benthic, `CACN-Raddest-DNS-RG`, `CACN-CloudTerrastodon-Test-RG`, and `TEAMY-AI-PROD-RG`. U58 adds the budget-alert plan (`2.7`) and supersedes U05's `Reference-Architecture.*` prefix with `Work.Reference.Core.*` and `Work.Reference.Workload.*` for retiring the remaining five legacy/reference groups. U59 selects the $200 monthly budget, 50%/80% Actual + 100% Forecasted thresholds, and hardcoded `TeamDman9201@gmail.com` email receiver, authorizing `Personal.Core.Budget.RG` deployment (`2.7`). Prior evidence covers Stats private/public cutover (`U45`–`U51`), input-example cleanup, cert-manager deployment, the AKS workload layout, NGINX hello, and Phase 1 source completion (`U01`–`U44`).
 
 ## How to update this plan
 
@@ -87,6 +87,7 @@ require deployed candidates. Passing a source gate grants no deployment authorit
 | U56 | Retire the Benthic cluster and all four legacy workload RGs (`CACN-Cluster-Benthic-PROD-RG` plus its managed node RG, `CACN-ClusterWorkload-Benthic-{nginx,sfm-website,azurewebsiets}-PROD-RG`, and `TEAMY-GitHub-README-Stats-RG`) after verifying all Personal workloads live. | 2.3, 2.5. |
 | U57 | Audit and delete `CACN-Raddest-DNS-RG` (empty), `CACN-CloudTerrastodon-Test-RG` (empty Key Vault `arbitraryname`), and `TEAMY-AI-PROD-RG` (preserving `iac-azure-ai` provenance and model-deployment inventory). | 2.6, `docs/raddest-migration.md`. |
 | U58 | Synchronize docs, add a plan for subscription budget alerts with email notifications, and adopt `Work.Reference.Core.*` and `Work.Reference.Workload.*` (superseding U05's `Reference-Architecture.*` prefix) to clean up and retire `CACN-Terraform-PROD-RG`, `TEAMY-NETWORK-RG`, `Teamy-Infrastructure-as-Code-RG`, `Teamy-Hub-AZDO-AgentPool-1-DEV-VMSS-RG`, and `Teamy-Workload-MyFirstWorkload-DEV-RG`. | 2.7, 2.1, 2.2, RG disposition table. |
+| U59 | Set subscription monthly budget to $200 with 50% Actual, 80% Actual, and 100% Forecasted thresholds emailing hardcoded `TeamDman9201@gmail.com` via Action Group; deploy `Personal.Core.Budget.RG` in reviewed layers. | 2.7 (`1430afd` and Layer 2 commit). |
 
 ## Intent audit evidence
 
@@ -1927,7 +1928,7 @@ for every migrated app before Benthic retirement.
 
 **Work:**
 - Update the uncommitted Phase 1 scaffolds in the sibling `Reference-Architecture` repository (`AzureDevOps/Projects/MyCoreProject/Repos/Infrastructure/bootstrap/` and `bootstrap/transition/`) from `Reference-Architecture.*` to `Work.Reference.Core.*` and `Work.Reference.Workload.*`, check storage-account name availability, reflow, and validate.
-- Close the applicable G1 access and ownership checks alongside G2 agent/bridge prerequisites (Personal state ownership is already complete with all 36 Personal roots on `personalcorestatefile` or local bootstrap states).
+- Close the applicable G1 access and ownership checks alongside G2 agent/bridge prerequisites (Personal state ownership is already complete with all 38 Personal roots on `personalcorestatefile` or local bootstrap states).
 - Inventory remaining active Reference state blobs/workspaces/`.devops_security.json` markers across `terraformproddwvc87` and `teamyiac`, freeze writers, copy and verify whole-root backends, explicitly reconfigure Entra backend auth and caches, then resume canary consumers.
 - Once zero active consumers remain on `CACN-Terraform-PROD-RG` and `Teamy-Infrastructure-as-Code-RG` (all Personal legacy states are already backed up under `ignore/`), verify final backups and retire both legacy state RGs and their `teamy-azure-iac` legacy root folders.
 
@@ -1977,25 +1978,13 @@ All post-apply plans across every moved/repointed root returned `No changes`, an
 - **`CACN-CloudTerrastodon-Test-RG`:** confirmed sole resource was Key Vault `arbitraryname` (`canadacentral`, purge protection off, `0` secrets, `0` keys, `0` certificates); deleted with no replacement per U28/U57.
 - **`TEAMY-AI-PROD-RG`:** backed up legacy states (`azure-ai-foundry.tfstate` and `CACN-Terraform-PROD-RG - resource group.tfstate`) to `ignore/retirements/20261212/`. Confirmed `teamyaiprodsa` had `0` blobs in all four AzureML containers and `teamyaiprodkv` held only 8 auto-generated AzureML/Foundry connection secrets (purge protection off). Recorded provenance before deletion: Terraform source lives in `TeamDman/iac-azure-ai` (`ff46219`: `TEAMY-AI-PROD-AIF` Hub and `TEAMY-AI-PROD-MAIN-PROJ` Project in `canadaeast`, `teamyaiprodkv`, `teamyaiprodsa`), plus portal/CLI-created `domin-mmce1as3-eastus2` (`AIServices` `S0` in `eastus2`) with three `GlobalStandard` deployments (`teamy-gpt-5.3-codex` `2026-02-24` cap 150, `teamy-gpt-5-nano` `2025-08-07` cap 250, `teamy-gpt-5.4` `2026-03-05` cap 150). Deleted `TEAMY-AI-PROD-RG` cleanly; `az group list` confirms all three groups are absent.
 
-### [ ] 2.7 Configure subscription budget alerts with email notifications
+### [x] 2.7 Configure subscription budget alerts with email notifications
 
-**Purpose:** Prevent another unexpected billing-limit pause (like November 2026) by alerting early on actual and forecasted monthly spend across subscription `6cb7032f-2437-4f5e-91e8-676cb67e5444` (tracks [TODO.md](../TODO.md)).
-
-**Proposed layout (OpenTofu sibling roots under `sub/aafc/rg/Personal.Core.Budget.RG/`):**
-- `resource_group/`: owns `Personal.Core.Budget.RG` in `canadacentral` with `prevent_destroy = true` and a single `resource_group` output (per `AGENTS.md`).
-- `budget/`: looks up `Personal.Core.Budget.RG`, creates `azurerm_monitor_action_group.billing_email` (global location, email receiver) and `azurerm_consumption_budget_subscription.monthly` (`time_grain = "Monthly"`, fixed `start_date` at the first of the current month with `lifecycle { ignore_changes = [time_period[0].start_date] }` so future plans do not recreate the budget), attaching both `contact_groups` (the Action Group ID) and `contact_emails` across actual and forecasted thresholds.
-- Backend keys: `resource-groups/Personal.Core.Budget.RG/resource_group.tfstate` and `resource-groups/Personal.Core.Budget.RG/budget.tfstate` in `personalcorestatefile/statefiles` (`# subscription_id` commented, `tenant_id` and `resource_provider_registrations = "none"` in `provider.azurerm.tf`, `azurerm = "= 4.81.0"`).
-
-**Open inputs to confirm with the user before writing/applying:**
-- Monthly budget amount (currency/dollar cap matching the subscription's monthly credit or spend target).
-- Threshold percentages (suggested default: `50%` Actual, `80%` Actual, `100%` Forecasted).
-- Target email address for the Action Group receiver (default `TeamDman9201@gmail.com` or another address).
-
-**Validation:**
-- Run `cloud_terrastodon.exe terraform reflow --recursive sub/aafc/rg/Personal.Core.Budget.RG`, `tofu validate`, and schema-deprecation audit (`0` warnings/deprecations).
-- Review saved `tofu plan`s for `resource_group/` then `budget/`, apply on approval, verify `az consumption budget list` and Action Group test notification, confirm zero-change post-apply plans, and back up both remote state blobs.
-
-**Completion criteria:** Monthly subscription budget and email Action Group are live in Azure, verified with zero drift, and [TODO.md](../TODO.md) is cleared.
+**Completion notes (2026-12-12):** Deployed two sibling OpenTofu roots under `sub/aafc/rg/Personal.Core.Budget.RG/` on `azurerm = "= 4.81.0"` with `resource_provider_registrations = "none"` and remote states under `personalcorestatefile/statefiles/resource-groups/Personal.Core.Budget.RG/{resource_group,budget}.tfstate`:
+- Preflight confirmed `Microsoft.Insights` and `Microsoft.Consumption` were `Registered`, `az consumption budget list` had zero prior budgets, recursive `cloud_terrastodon.exe terraform reflow` succeeded across all 15 HCL files, `tofu validate` passed on both roots, and the provider schema deprecation audit returned zero hits across all `Personal.*` configs.
+- Layer 1 (`resource_group/`, committed in `1430afd`): created `Personal.Core.Budget.RG` in `canadacentral` (`prevent_destroy = true`), verified live via `az group show`, confirmed zero changes on a post-apply plan, and backed up `resource_group.tfstate` to `ignore/deployments/Personal.Core.Budget.RG/backups/`.
+- Layer 2 (`budget/`): created global Action Group `personal-billing-email` (`short_name = "billingalert"`, email receiver `teamy-gmail` -> `TeamDman9201@gmail.com` with `use_common_alert_schema = true`) and monthly subscription budget `personal-monthly-200` (`200.0 CAD`, `time_grain = "Monthly"`, `2026-12-01T00:00:00Z` to `2036-12-01T00:00:00Z`, `lifecycle { ignore_changes = [time_period[0].start_date, time_period[0].end_date] }`) notifying `personal-billing-email` at **50% Actual**, **80% Actual**, and **100% Forecasted** (`GreaterThanOrEqualTo`).
+- Verified live via `az monitor action-group show` (`enabled: true`, receiver `Enabled`) and `az consumption budget list`, confirmed `No changes` on a post-apply `tofu plan -detailed-exitcode`, backed up `budget.tfstate` under `ignore/deployments/Personal.Core.Budget.RG/backups/`, and cleared the budget item from [TODO.md](../TODO.md).
 
 ## Risks and controls
 
