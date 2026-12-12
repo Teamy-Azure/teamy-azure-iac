@@ -1,5 +1,7 @@
 # Traefik transition on the replacement cluster
 
+> **Current status (2026-12-12):** Transition complete. All five workloads (`NGINX-Hello`, `GitHub-README-Stats`, `Raddest`, `SFM-Website`, and `azurewebsiets`) are serving live traffic on `Personal-AKS` through Traefik v3.7.14 and cert-manager v1.21.2 with trusted Let's Encrypt HTTPS, and `Benthic-PROD-AKS` has been deleted. See [personal-migration.md](personal-migration.md) for current evidence; the October notes below are retained for design provenance.
+
 Updated: 2026-10-18. Traefik is deployed through direct Kubernetes Terraform
 resources on Personal-AKS. Its separate deployment and runtime/state acceptance
 are complete. Cert-manager is now deployed and its startup/self-signed checks

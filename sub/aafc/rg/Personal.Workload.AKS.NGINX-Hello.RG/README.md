@@ -1,8 +1,11 @@
 # Personal AKS NGINX hello workload
 
 This workload has three independent sibling Terraform roots. Its RG and
-Kubernetes runtime deployed on 18 October 2026; storage adoption remains
-uninitialized and undeployed.
+Kubernetes runtime deployed on 18 October 2026; on 12 December 2026,
+`nginxhellowebft3xik` moved into `Personal.Workload.AKS.NGINX-Hello.RG`,
+`storage_account/` adopted the account and `webcontent` container, `kubernetes/`
+repointed its lookup to the Personal RG with zero drift, and the empty legacy
+Benthic RG was deleted.
 
 | Root | Ownership |
 | --- | --- |

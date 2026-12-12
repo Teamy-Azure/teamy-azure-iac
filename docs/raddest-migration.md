@@ -1,6 +1,6 @@
 # Raddest DNS and Bull Run migration
 
-Updated November 29, 2026. Move the existing zone and deploy the site storage into one resource group, `Personal.Workload.Raddest.RG`. This supersedes the draft with separate DNS and website groups. Seven sibling roots use the Personal state account and separate state keys. The Entra verification record has a lifecycle independent of the website.
+Updated December 12, 2026. Complete: all seven sibling roots under `Personal.Workload.Raddest.RG` are deployed (including `raddest.ca/bull-run` and `kriegsspiel.raddest.ca`), the moved zone and apex/website records are adopted, and the emptied `CACN-Raddest-DNS-RG` was deleted on 2026-12-12. The Entra verification record has a lifecycle independent of the website.
 
 ## [x] Inventory the live zone
 
@@ -28,7 +28,9 @@ Each backend uses `personalcorestatefile/statefiles` with key `resource-groups/P
 
 The six roots in the original consolidated layout passed recursive reflow and `tofu validate`. The later content split adds a seventh root and keeps the existing storage account and container state in place.
 
-## [ ] Move and adopt the existing zone
+## [x] Move and adopt the existing zone
+
+**Completion notes (2026-12-12):** Applied `Personal.Workload.Raddest.RG/resource_group` and `dns` (2026-11-29 / 2026-12-03), moved `raddest.ca` into `Personal.Workload.Raddest.RG`, verified `CACN-Raddest-DNS-RG` had 0 remaining resources and 0 locks, and deleted `CACN-Raddest-DNS-RG` on 2026-12-12. Legacy `ca.raddest.iac` roots were left paused; if that repository is ever run again, replace its old `azurerm_dns_zone.main` and `azurerm_dns_txt_record.raddest-entra` blocks with `removed { lifecycle { destroy = false } }` blocks first.
 
 1. Apply `Personal.Workload.Raddest.RG/resource_group` once. This group will hold both the moved zone and the new storage account. Pause the legacy DNS, Entra TXT and Namecheap Terraform runs in `ca.raddest.iac`. Back up both legacy state blobs, `CACN-Raddest-DNS-RG dns.tfstate` and `CACN-Raddest-DNS-RG entra domain.tfstate`, from `terraformproddwvc87/statefiles`. Save the current zone ID, name servers, record sets and any access assignments scoped to the zone.
 2. Call ARM `validateMoveResources` with the existing zone as the sole resource and `Personal.Workload.Raddest.RG` as the target. Wait for HTTP 204, then move the zone with `az resource move --destination-group Personal.Workload.Raddest.RG --ids <source-zone-id>`. Azure moves the child record sets with the zone. [Azure resource move guidance](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/move-resource-group-and-subscription)
@@ -36,7 +38,9 @@ The six roots in the original consolidated layout passed recursive reflow and `t
 4. Review and apply the consolidated `dns` root's saved plan against the moved resources. Expect exactly two imports, zero additions, zero changes and zero destroys. Re-plan for no changes. Replace the old `azurerm_dns_zone.main` and `azurerm_dns_txt_record.raddest-entra` resource declarations in their respective legacy roots with `removed` blocks using `destroy = false`. Review those plans before applying the state-only changes. Keep the legacy writers paused through this handoff; removing state alone while retaining the old resource declarations would allow a later run to recreate the old zone.
 5. Point the legacy Namecheap zone lookup to `Personal.Workload.Raddest.RG` explicitly if that root remains in use. Its plan should show the same name servers. Preserve the old resource-group root and backend until its remaining contents and retirement are reviewed separately.
 
-## [ ] Publish Bull Run
+## [x] Publish Bull Run
+
+**Completion notes (2026-12-12):** All remaining roots (`storage_account`, `storage_account_content`, `kubernetes`, `website_dns`, `certificate`) are deployed (commits `912b50d`, `7834280`, `dd9d490`, including `kriegsspiel.raddest.ca` and BlobFuse v2 cache revalidation). Verified live `https://raddest.ca/bull-run` returns `HTTP/1.1 200 OK` on 2026-12-12.
 
 Use the resource group already created for the zone. Apply `storage_account`, [upload the build](../sub/aafc/rg/Personal.Workload.Raddest.RG/storage_account_content/), then roll out `kubernetes`. Verify `/bull-run` and its linked review page through the ClusterIP Service.
 

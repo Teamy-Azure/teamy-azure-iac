@@ -33,8 +33,12 @@ complete literal backend settings. On 19 November 2026, the resource group,
 identity and private runtime were deployed from three reviewed saved plans.
 The public route and production Issuer were deployed after the Namecheap cutover.
 The certificate became Ready, HTTP redirected to HTTPS, and the public Stats SVG
-returned HTTP 200 with trusted TLS. Vault adoption remains a later step. The
-identity has `prevent_destroy` and reads the token from the retained vault.
+returned HTTP 200 with trusted TLS. On 12 December 2026, `teamygithubreadmestats`
+moved into `Personal.Workload.AKS.GitHub-README-Stats.RG`, `key_vault/` adopted
+the vault and restored operator `Key Vault Secrets Officer` (dropping the legacy
+Benthic reader), `identity/` repointed to the moved vault and restored
+`Key Vault Secrets User`, and `TEAMY-GitHub-README-Stats-RG` was deleted. The
+identity has `prevent_destroy` and reads the token from the adopted vault.
 Curl in the Stats image traced the original card failure to GitHub HTTP 401
 (`Bad credentials`). The targeted legacy Terraform apply updated the secret.
 After the Personal-AKS restart, workload identity and `/healthz` passed, and

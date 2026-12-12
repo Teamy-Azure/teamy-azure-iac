@@ -1,5 +1,7 @@
 # Phase 1 source and ownership map
 
+> **Current status (2026-12-12):** All 36 Personal roots (the 29 roots mapped below plus 7 `Personal.Workload.Raddest.RG` roots) are deployed, adopted, and verified with zero drift; Benthic, `CACN-Raddest-DNS-RG`, `CACN-CloudTerrastodon-Test-RG`, and `TEAMY-AI-PROD-RG` have been deleted. See [personal-migration.md](personal-migration.md) for current state and remaining tasks (`2.7` budget alerts and `2.1`–`2.2` `Work.Reference.*` cleanup). The October record below is retained for Phase 1 provenance.
+
 Updated: 2026-10-18. Phase 1 source is complete. The first Phase 2 bootstrap
 deployed `Personal.Core.StateFile.RG/resource_group` and its `storage_account`
 sibling on 16 October 2026, with independent secured local states and hash-verified

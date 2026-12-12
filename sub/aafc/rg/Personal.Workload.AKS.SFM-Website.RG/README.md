@@ -2,9 +2,11 @@
 
 Every directory is an independent root. `resource_group/` is the sole RG owner;
 payload roots look it up. Each root's `terraform.backend.tf` has complete literal
-Azure settings and its own key in `personalcorestatefile/statefiles`. These roots
-remain uninitialized and undeployed. Source reflow and validate are the only
-current execution authorization.
+Azure settings and its own key in `personalcorestatefile/statefiles`. All six
+roots are deployed and verified as of 2026-12-12 (`sfmwebsiteprod` and
+`superfactorymanager.ca` moved and adopted, DNS cut over to `20.116.164.206`,
+trusted Let's Encrypt HTTPS live, legacy `retained_dns_writer` dropped, and old
+Benthic RG deleted). The handoff notes below are kept for provenance.
 
 | Root | Purpose |
 | --- | --- |

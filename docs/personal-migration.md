@@ -1,15 +1,12 @@
 # Personal and reference architecture migration
 
-**Plan status:** Personal-AKS is restored. Private Stats passed acceptance after the Terraform-managed token rotation. Public cutover remains a separate step.  
-**Primary implementation root:** `teamy-azure-iac` repository root.  
-**Last updated:** 2026-11-19.  
-**Intent audit:** Rechecked through U51. U45 refreshes the evidence and proposes a recovery sequence. U46 records the billing pause. U47 authorizes recovery and the private Stats deployment. U48 and U49 authorize the curl image and in-pod diagnosis. U50 confirms Terraform ownership for secret rotation. U51 confirms the secret update and leads to restart and private acceptance. Prior evidence covers input-example cleanup, cert-manager deployment, the AKS workload layout and NGINX hello authorization. Retained 2026-10-16 evidence covers the original migration request, the
-state/agent walkthrough, explicit azurewebsiets.net move, live AKS coverage and
-next-step/final-group-layout, NGINX Core ownership, sibling deployment-root and
-Cloud Terrastodon reflow, complete-code-before-deployment, explicit Phase 1
-implementation authorization, maintained-controller transition, test-vault
-removal, literal subscription/tag, minimal-indirection and main/object-output
-follow-ups, the explicit Personal bootstrap deployment authorization, and supplied AGENTS.md instructions.
+**Plan status:** Personal migration complete (all 36 Personal roots deployed across 8 Personal groups plus the AKS-managed node group; Benthic, `CACN-Raddest-DNS-RG`, `CACN-CloudTerrastodon-Test-RG`, and `TEAMY-AI-PROD-RG` deleted). Next work items: subscription budget alerts (`2.7`), followed by Reference Architecture migration and legacy cleanup under `Work.Reference.Core.*` / `Work.Reference.Workload.*` (`2.1`–`2.2`).
+
+**Primary implementation root:** `teamy-azure-iac` repository root.
+
+**Last updated:** 2026-12-12.
+
+**Intent audit:** Rechecked through U58. U52–U57 record the OpenTofu deployment, schema-deprecation fixes (plus `Cloud-Terrastodon#58`), persistent-resource moves/adoptions, DNS cutovers, and deletion of Benthic, `CACN-Raddest-DNS-RG`, `CACN-CloudTerrastodon-Test-RG`, and `TEAMY-AI-PROD-RG`. U58 adds the budget-alert plan (`2.7`) and supersedes U05's `Reference-Architecture.*` prefix with `Work.Reference.Core.*` and `Work.Reference.Workload.*` for retiring the remaining five legacy/reference groups. Prior evidence covers Stats private/public cutover (`U45`–`U51`), input-example cleanup, cert-manager deployment, the AKS workload layout, NGINX hello, and Phase 1 source completion (`U01`–`U44`).
 
 ## How to update this plan
 
@@ -36,7 +33,7 @@ require deployed candidates. Passing a source gate grants no deployment authorit
 | U02 | Scaffold now; run no Terraform commands except `validate`. | 1.2–1.4, validation boundary. No cloud writes. |
 | U03 | Keep two functioning ownership islands: Reference Architecture deploys through Azure DevOps after bootstrap; Personal deploys manually for now. | 1.2–1.3, independent roots/backends; no Personal pipelines. |
 | U04 | Use dots between partition, Core/Workload, purpose and RG; keep hyphens within purpose/environment identifiers. Use Core rather than Hub. | Naming contract and destination matrix. |
-| U05 | Reference names: `Reference-Architecture.Core.StateFile.RG`, `.Core.Networking.RG`, `.Core.AZDO-AgentPool-1-DEV-VMSS.RG`, `.Workload.MyFirstWorkload-DEV.RG`. Environment stays in the hyphenated purpose for now. | 1.3; future cutover 2.2. |
+| U05 | Reference names (superseded by U58): originally `Reference-Architecture.Core.StateFile.RG`, `.Core.Networking.RG`, `.Core.AZDO-AgentPool-1-DEV-VMSS.RG`, `.Workload.MyFirstWorkload-DEV.RG`. U58 adopts `Work.Reference.Core.*` and `Work.Reference.Workload.*`. | 1.3 (historical); future cutover 2.1–2.2 under U58. |
 | U06 | Personal names: `Personal.Core.StateFile.RG`, `.Core.Networking.RG`, `.Core.AKS.RG`, `.Workload.SFM-Website.RG`, `.Workload.azurewebsiets.RG`. | 1.2; Core names remain current. U42 supersedes the workload prefix with `.Workload.AKS.`. |
 | U07 | AKS remains outside the reference architecture; replace the Benthic naming in the future Personal deployment. | AKS destination shell; G3 and 2.3. |
 | U08 | Reference architecture must own its networking and IP address management; Personal uses a different CIDR so future peering remains possible. | 1.2–1.3; address plan. No peering now. |
@@ -83,6 +80,13 @@ require deployed candidates. Passing a source gate grants no deployment authorit
 | U49 | Publish the Stats image, deploy its new digest to Personal-AKS, then use curl to see GitHub's error. | Roll out the authenticated registry digest through the existing runtime Terraform state and run one read-only GraphQL diagnostic inside the resulting Stats pod. |
 | U50 | The 1Password token is updated. Azure resources, including the Key Vault secret, are managed by Terraform. Recheck the rotation workflow. | Use the legacy Stats secret owner for the current rotation. Correct the docs that prescribed rotation outside Terraform and preserve a single Terraform secret owner at the future vault handoff. |
 | U51 | The targeted Terraform apply succeeded and Key Vault has the new secret version. | Restart Stats on Personal-AKS to load the value at startup and verify private card generation in 2.0o. |
+| U52 | Prepare and deploy `Personal.Workload.AKS.SFM-Website.RG` and `Personal.Workload.AKS.azurewebsiets.RG` on OpenTofu (`# subscription_id`, `tenant_id`, `resource_provider_registrations = "none"`, pinned `azurerm = "= 4.81.0"`, BlobFuse v2 mount options, HTTP readiness probes, remove deprecated ingress class annotation), reviewing plans and committing each layer after apply. | 2.3, 2.5 (`b4e2ce2`, `23b6a6b`, `116f0fb`, `0581b88`). |
+| U53 | Audit provider schema JSON deprecations, replace deprecated `resource_group_name` and `parent_id` with `user_assigned_identity_id` in `azurerm_federated_identity_credential` across `SFM-Website`, `azurewebsiets`, and `GitHub-README-Stats`, and file a `Cloud-Terrastodon` issue for CLI schema-deprecation auditing. | `23b6a6b`, `18a59a1`, `AAFC-Cloud/Cloud-Terrastodon#58`. |
+| U54 | Drop legacy Benthic `retained_dns_writer` grants, move and adopt SFM and azurewebsiets storage accounts and DNS zones, cut over A records to Personal Traefik (`20.116.164.206`), and repoint all lookups off Benthic RGs. | 2.3, 2.4, 2.5 (`6b8f350`). |
+| U55 | Move and adopt `NGINX-Hello` storage (`nginxhellowebft3xik`) and `GitHub-README-Stats` Key Vault (`teamygithubreadmestats`), dropping the legacy Benthic vault reader while restoring operator `Key Vault Secrets Officer` and workload `Key Vault Secrets User`, and sever all remaining Benthic RG references. | 2.3, 2.5 (`06c5b9e`). |
+| U56 | Retire the Benthic cluster and all four legacy workload RGs (`CACN-Cluster-Benthic-PROD-RG` plus its managed node RG, `CACN-ClusterWorkload-Benthic-{nginx,sfm-website,azurewebsiets}-PROD-RG`, and `TEAMY-GitHub-README-Stats-RG`) after verifying all Personal workloads live. | 2.3, 2.5. |
+| U57 | Audit and delete `CACN-Raddest-DNS-RG` (empty), `CACN-CloudTerrastodon-Test-RG` (empty Key Vault `arbitraryname`), and `TEAMY-AI-PROD-RG` (preserving `iac-azure-ai` provenance and model-deployment inventory). | 2.6, `docs/raddest-migration.md`. |
+| U58 | Synchronize docs, add a plan for subscription budget alerts with email notifications, and adopt `Work.Reference.Core.*` and `Work.Reference.Workload.*` (superseding U05's `Reference-Architecture.*` prefix) to clean up and retire `CACN-Terraform-PROD-RG`, `TEAMY-NETWORK-RG`, `Teamy-Infrastructure-as-Code-RG`, `Teamy-Hub-AZDO-AgentPool-1-DEV-VMSS-RG`, and `Teamy-Workload-MyFirstWorkload-DEV-RG`. | 2.7, 2.1, 2.2, RG disposition table. |
 
 ## Intent audit evidence
 
@@ -295,21 +299,21 @@ locations vary by machine; no literal machine path is needed or persisted.
 
 | Existing group | User disposition | Destination or next decision |
 | --- | --- | --- |
-| `CACN-CloudTerrastodon-Test-RG` | Later removal, no replacement | U28 supersedes migrate. Read-only Azure inventory on 2026-10-15 found only Key Vault arbitraryname in Canada Central. Preserve now; G4 requires custody/dependency and deletion-scope review before removal. |
-| `CACN-Cluster-Benthic-PROD-RG` | Migrate | `Personal.Core.AKS.RG`; cluster and shared add-ons, with workload cutover later. |
-| `CACN-ClusterWorkload-Benthic-azurewebsiets-PROD-RG` | Migrate | `Personal.Workload.AKS.azurewebsiets.RG`; explicitly move the existing `azurewebsiets.net` zone with records, then reconcile IDs, access and certificate solvers before later traffic cutover. |
-| `CACN-ClusterWorkload-Benthic-nginx-PROD-RG` | Migrate | `Personal.Workload.AKS.NGINX-Hello.RG` for hello storage and replacement runtime, per U42. Preserve content and reconcile storage ownership/IDs during the later move or transfer. |
-| `CACN-ClusterWorkload-Benthic-sfm-website-PROD-RG` | Migrate | `Personal.Workload.AKS.SFM-Website.RG`. |
-| `CACN-Raddest-DNS-RG` | Separate follow-on | The [Raddest migration](raddest-migration.md) moves the existing zone and records into `Personal.Workload.Raddest.RG`, which also holds the Bull Run site storage. Its seven sibling roots use separate state for the resource group, DNS adoption, website DNS, storage, content uploads, Kubernetes runtime and certificates. |
-| `CACN-Terraform-PROD-RG` | Ignore | Preserve shared legacy backend while consumers are migrated. |
-| `MC_CACN-Cluster-Benthic-PROD-RG_Benthic-PROD-AKS_canadacentral` | Migrate with AKS | Managed by AKS; do not adopt, rename, move or delete independently. |
-| `NetworkWatcherRG` | Ignore | Preserve. |
-| `TEAMY-AI-PROD-RG` | Retirement candidate | G5: verify unused; no new definition or deletion in this phase. Supersedes initial migrate label. |
-| `TEAMY-GitHub-README-Stats-RG` | Migrate | `Personal.Workload.AKS.GitHub-README-Stats.RG`, retaining the workload identifier with U42's AKS prefix. User's `...-R` entry was truncated; full legacy name confirmed in source. |
-| `Teamy-Hub-AZDO-AgentPool-1-DEV-VMSS-RG` | Ignore existing deployment | Preserve active roots; stage `Reference-Architecture.Core.AZDO-AgentPool-1-DEV-VMSS.RG` for a later reference transition. |
-| `Teamy-Infrastructure-as-Code-RG` | Repair | Preserve `teamyiac` and its two state keys. Introduce independent Personal and reference state boundaries first. |
-| `TEAMY-NETWORK-RG` | Repair | Preserve current VMSS connectivity. Reference-owned networking staged separately; Personal uses another address space. |
-| `Teamy-Workload-MyFirstWorkload-DEV-RG` | Ignore existing deployment | Preserve active roots; stage `Reference-Architecture.Workload.MyFirstWorkload-DEV.RG` for later. |
+| `CACN-CloudTerrastodon-Test-RG` | Deleted (2026-12-12) | Verified Key Vault `arbitraryname` had zero secrets, keys, or certificates and purge protection disabled; deleted per U28/U57 with no replacement. |
+| `CACN-Cluster-Benthic-PROD-RG` | Migrated & deleted (2026-12-12) | Replaced by `Personal.Core.AKS.RG` (`Personal-AKS` 1.35.8, Traefik, cert-manager); `Benthic-PROD-AKS` and its RG deleted per U56. |
+| `CACN-ClusterWorkload-Benthic-azurewebsiets-PROD-RG` | Migrated & deleted (2026-12-12) | Migrated to `Personal.Workload.AKS.azurewebsiets.RG` (all 6 roots deployed, storage/DNS moved & adopted, live HTTPS verified); old RG deleted per U54/U56. |
+| `CACN-ClusterWorkload-Benthic-nginx-PROD-RG` | Migrated & deleted (2026-12-12) | Migrated to `Personal.Workload.AKS.NGINX-Hello.RG` (all 3 roots deployed, `nginxhellowebft3xik` moved & adopted); empty old RG deleted per U55/U56. |
+| `CACN-ClusterWorkload-Benthic-sfm-website-PROD-RG` | Migrated & deleted (2026-12-12) | Migrated to `Personal.Workload.AKS.SFM-Website.RG` (all 6 roots deployed, storage/DNS moved & adopted, live HTTPS verified); old RG deleted per U54/U56. |
+| `CACN-Raddest-DNS-RG` | Migrated & deleted (2026-12-12) | `raddest.ca` moved and adopted in `Personal.Workload.Raddest.RG` (all 7 roots deployed, incl. `kriegsspiel.raddest.ca`); empty old RG deleted per U57. See [Raddest migration](raddest-migration.md). |
+| `CACN-Terraform-PROD-RG` | Retire after Reference cutover | Legacy shared backend (`terraformproddwvc87`). All Personal consumers migrated and backed up; retire once remaining Reference Architecture consumers move to `Work.Reference.Core.StateFile.RG` (U58, 2.1). |
+| `MC_CACN-Cluster-Benthic-PROD-RG_Benthic-PROD-AKS_canadacentral` | Deleted with Benthic (2026-12-12) | Removed automatically by Azure when `CACN-Cluster-Benthic-PROD-RG` was deleted; replaced by `Personal.Core.AKS.Nodes.RG`. |
+| `NetworkWatcherRG` | Preserve | Azure-managed regional Network Watcher group. |
+| `TEAMY-AI-PROD-RG` | Deleted (2026-12-12) | Audited zero custom secrets/blobs (`iac-azure-ai` provenance and 3 East US 2 model deployments recorded in 2.6); legacy states backed up and RG deleted per U57. |
+| `TEAMY-GitHub-README-Stats-RG` | Migrated & deleted (2026-12-12) | Migrated to `Personal.Workload.AKS.GitHub-README-Stats.RG` (all 5 roots deployed, `teamygithubreadmestats` moved & adopted, live HTTPS verified); old RG deleted per U55/U56. |
+| `Teamy-Hub-AZDO-AgentPool-1-DEV-VMSS-RG` | Migrate & retire (next track) | Target `Work.Reference.Core.AZDO-AgentPool-1-DEV-VMSS.RG` under U58 (superseding `Reference-Architecture.*`); retire after 2.2 agent cutover. |
+| `Teamy-Infrastructure-as-Code-RG` | Retire after Reference cutover | Legacy `teamyiac` state account; retire after 2.1 moves Reference state ownership into `Work.Reference.Core.StateFile.RG` (U58). |
+| `TEAMY-NETWORK-RG` | Retire after Reference cutover | Legacy shared `10.203.0.0/16` VNet supporting current VMSS agents; replace with `Work.Reference.Core.Networking.RG` and retire after 2.2 agent drain (U58). |
+| `Teamy-Workload-MyFirstWorkload-DEV-RG` | Migrate & retire (next track) | Target `Work.Reference.Workload.MyFirstWorkload-DEV.RG` under U58 (superseding `Reference-Architecture.*`); migrate and retire in 2.1–2.2. |
 
 ## Address plan and ownership
 
@@ -1910,105 +1914,88 @@ backend access before any state copy or queue switch. Azurewebsiets's zone move
 keeps its own DNS and ownership checks. Verify data, certificates and rollback
 for every migrated app before Benthic retirement.
 
-### [ ] 2.1 Establish independent state ownership
+### [ ] 2.1 Establish independent Reference state ownership (`Work.Reference.Core.StateFile.RG`)
 
-**Work:** After Personal bootstrap 2.0, close the applicable G1 access and ownership
-checks. Reference backend cutover additionally requires its G2 access/canary
-prerequisites; these do not block Personal bootstrap. Preserve local bootstrap
-state, inventory state/workspaces/marker data, freeze writers, copy and verify
-whole-root backends, explicitly reconfigure backend authentication/caches and
-readers, then resume canary consumers. Review separate split-state maps later.
-Personal bootstrap 2.0 is complete. U33 retains its two local states and source
-imports; their remote relocation is optional and is not the next required step.
-New Personal networking/AKS roots can start with distinct fresh remote keys.
-Do not copy Benthic cluster state into replacement AKS.
+**Naming update (U58):** Supersedes `Reference-Architecture.*` from U05. All Reference Architecture resource groups use the `Work.Reference.Core.*` and `Work.Reference.Workload.*` partition scheme so every non-Azure-managed group in the subscription adheres to either `Personal.*` or `Work.Reference.*`:
 
-**Validation:** Secure backup/content verification and per-consumer state-access
-checks, followed by separately authorized Terraform review.
+| Legacy group | Target group under U58 | Disposition |
+| --- | --- | --- |
+| `CACN-Terraform-PROD-RG`, `Teamy-Infrastructure-as-Code-RG` | `Work.Reference.Core.StateFile.RG` | Replace shared/legacy state accounts, relocate remaining Reference states, and retire both legacy state RGs. |
+| `TEAMY-NETWORK-RG` | `Work.Reference.Core.Networking.RG` | Replace legacy `10.203.0.0/16` VNet once new agents drain old jobs, then retire `TEAMY-NETWORK-RG`. |
+| `Teamy-Hub-AZDO-AgentPool-1-DEV-VMSS-RG` | `Work.Reference.Core.AZDO-AgentPool-1-DEV-VMSS.RG` | Stand up candidate VMSS/pool, verify canaries, switch queues, drain old jobs, and retire legacy pool RG. |
+| `Teamy-Workload-MyFirstWorkload-DEV-RG` | `Work.Reference.Workload.MyFirstWorkload-DEV.RG` | Migrate workload pipelines/state and retire legacy workload RG. |
 
-**Completion criteria:** Exactly one writer per resource/state; rollback retained.
+**Work:**
+- Update the uncommitted Phase 1 scaffolds in the sibling `Reference-Architecture` repository (`AzureDevOps/Projects/MyCoreProject/Repos/Infrastructure/bootstrap/` and `bootstrap/transition/`) from `Reference-Architecture.*` to `Work.Reference.Core.*` and `Work.Reference.Workload.*`, check storage-account name availability, reflow, and validate.
+- Close the applicable G1 access and ownership checks alongside G2 agent/bridge prerequisites (Personal state ownership is already complete with all 36 Personal roots on `personalcorestatefile` or local bootstrap states).
+- Inventory remaining active Reference state blobs/workspaces/`.devops_security.json` markers across `terraformproddwvc87` and `teamyiac`, freeze writers, copy and verify whole-root backends, explicitly reconfigure Entra backend auth and caches, then resume canary consumers.
+- Once zero active consumers remain on `CACN-Terraform-PROD-RG` and `Teamy-Infrastructure-as-Code-RG` (all Personal legacy states are already backed up under `ignore/`), verify final backups and retire both legacy state RGs and their `teamy-azure-iac` legacy root folders.
 
-### [ ] 2.2 Separate reference networking and consumers
+**Validation:** Secure backup/content verification and per-consumer state-access checks, followed by separately authorized OpenTofu/Terraform plans and post-cutover inventory confirming zero active consumers on legacy state accounts.
 
-**Work:** Close G2; stage old/new subnet access and actual backend identity grants
-before changing ACL-copy sources. Build a separate VMSS/pool with new-RG/subnet
-roles, a verified supported management endpoint and pinned-image permissions.
-Regenerate/review and provider-validate actual-value consumer copies before
-promotion. Verify both projects' canaries, retain the old pool
-through 2.1, switch queues and drain old jobs before removing bridge access.
+**Completion criteria:** All Reference state lives under `Work.Reference.Core.StateFile.RG` with Entra auth, one writer per state, and `CACN-Terraform-PROD-RG` and `Teamy-Infrastructure-as-Code-RG` are retired cleanly.
 
-**Validation:** Candidate jobs exercise required accounts under actual backend
-identities, including disposable blob write/lease probes as well as reads. Confirm
-queue/service-connection access, egress and old-pool rollback while still retained.
+### [ ] 2.2 Separate Reference networking, agents, and workloads (`Work.Reference.*`)
 
-**Completion criteria:** Reference deployment runs on its own network and backend.
+**Work:**
+- Close G2 after updating the staged `Reference-Architecture` bootstrap/transition roots to `Work.Reference.Core.Networking.RG`, `Work.Reference.Core.AZDO-AgentPool-1-DEV-VMSS.RG`, and `Work.Reference.Workload.MyFirstWorkload-DEV.RG`.
+- Stage old/new subnet access and actual backend identity grants before changing ACL-copy sources. Build the candidate VMSS/pool with new-RG/subnet roles, a verified supported management endpoint, and pinned-image permissions.
+- Regenerate, review, and provider-validate actual-value consumer copies before promotion. Verify both projects' canaries, switch normal queues, drain old jobs, migrate `MyFirstWorkload-DEV` into `Work.Reference.Workload.MyFirstWorkload-DEV.RG`, remove bridge access, and delete `TEAMY-NETWORK-RG`, `Teamy-Hub-AZDO-AgentPool-1-DEV-VMSS-RG`, and `Teamy-Workload-MyFirstWorkload-DEV-RG`.
 
-### [ ] 2.3 Replace AKS and migrate workloads
+**Validation:** Candidate jobs exercise required accounts under actual backend identities (including disposable blob write/lease probes), confirm queue/service-connection access and egress, and verify old-pool rollback before draining and retiring the legacy groups.
 
-**Work:** Close G3 and the pre-replacement preservation portion of G7; define
-current payloads, preserve content/secrets, review resource moves separately,
-build replacement AKS, deploy add-ons/workloads and update OIDC/certificates.
-Complete full G7 acceptance through 2.5 before switching traffic or retiring old
-resources; retain rollback. G4 governs the planned later removal of CloudTerrastodon
-test group, and AI uses G5 as an independent retirement decision.
+**Completion criteria:** Reference Architecture runs entirely under `Work.Reference.Core.*` and `Work.Reference.Workload.*`, and all five legacy/reference RGs (`CACN-Terraform-PROD-RG`, `TEAMY-NETWORK-RG`, `Teamy-Infrastructure-as-Code-RG`, `Teamy-Hub-AZDO-AgentPool-1-DEV-VMSS-RG`, `Teamy-Workload-MyFirstWorkload-DEV-RG`) are retired.
 
-**Validation:** Pre/post inventory, content checks, workload health, certificates,
-DNS, public routes and identity access; approved state/infra plans before changes.
+### [x] 2.3 Replace AKS and migrate workloads
 
-**Completion criteria:** Every migrate entry is reconciled without losing
-workloads/data; ignored groups remain functioning; old AKS is retired only after
-an explicit cutover decision and node-group lifecycle review.
+**Completion notes (2026-12-12):** All 36 Personal roots are deployed across `Personal.Core.{StateFile,Networking,AKS}.RG` and `Personal.Workload.{AKS.NGINX-Hello,AKS.GitHub-README-Stats,AKS.SFM-Website,AKS.azurewebsiets,Raddest}.RG`.
+- On 2026-11-19 (`1305ef1`, `ca.teamdman.iac@6f2a0af`), `GitHub-README-Stats` completed Namecheap cutover and public production HTTPS via HTTP-01 (`Personal.Workload.AKS.GitHub-README-Stats.RG/certificate`).
+- Between 2026-11-29 and 2026-12-09 (`912b50d`, `7834280`, `dd9d490`), all 7 `Personal.Workload.Raddest.RG` roots deployed, including `raddest.ca/bull-run` and `kriegsspiel.raddest.ca`.
+- On 2026-12-12, both remaining AKS websites (`SFM-Website` and `azurewebsiets`) were updated to OpenTofu conventions (`# subscription_id`, `tenant_id`, `resource_provider_registrations = "none"`, pinned `azurerm = "= 4.81.0"`, BlobFuse v2 `fuse2`/zero-cache mounts, HTTP `/` readiness probes, deprecated ingress class annotation removed), reflowed, validated, and deployed in reviewed layers (`b4e2ce2`, `23b6a6b`, `116f0fb`, `0581b88`).
+- Replaced deprecated `resource_group_name` and `parent_id` with `user_assigned_identity_id` across `SFM-Website/dns_identity`, `azurewebsiets/dns_identity`, and `GitHub-README-Stats/identity` (`23b6a6b`, `18a59a1`), confirmed zero deprecated schema attributes across all `Personal.*` roots, and filed `AAFC-Cloud/Cloud-Terrastodon#58` for CLI provider-schema deprecation auditing.
+- Moved and adopted all retained storage accounts (`sfmwebsiteprod`, `azurewebsietsweba3bky`, `nginxhellowebft3xik`), DNS zones (`superfactorymanager.ca`, `azurewebsiets.net`), and Key Vault (`teamygithubreadmestats`), cut over SFM and azurewebsiets A records to `20.116.164.206`, restored resource-scoped RBAC (operator `Storage Blob Data Owner`, operator `Key Vault Secrets Officer`, cert-manager `DNS Zone Contributor`, Stats `Key Vault Secrets User`), dropped legacy Benthic bridge grants, and repointed all lookups off Benthic RGs (`6b8f350`, `06c5b9e`).
+- Deleted `CACN-Cluster-Benthic-PROD-RG` (`Benthic-PROD-AKS` plus its managed node RG `MC_CACN-Cluster-Benthic-PROD-RG_Benthic-PROD-AKS_canadacentral`), `CACN-ClusterWorkload-Benthic-{nginx,sfm-website,azurewebsiets}-PROD-RG`, and `TEAMY-GitHub-README-Stats-RG`. `az aks list` confirms only `Personal-AKS` (`Running/Succeeded`, 1.35.8) remains.
 
-### [ ] 2.4 Move the existing azurewebsiets.net zone
+### [x] 2.4 Move the existing azurewebsiets.net zone
 
-**Work:** Close G6 and follow the explicit zone procedure above. Preserve the zone,
-record values, delegation and existing DNS identity during the RG move; reconcile
-Terraform IDs, zone grants and issuer solver group settings before deployment or
-DNS automation resumes. Keep identity replacement and ingress cutover separate.
+**Completion notes (2026-12-12):** Backed up `azurewebsiets.tfstate`, live `webcontent/index.html`, and pre-move DNS zone/record JSON under `ignore/deployments/Personal.Workload.AKS.azurewebsiets.RG/backups/`. Validated and moved `azurewebsiets.net` and `azurewebsietsweba3bky` into `Personal.Workload.AKS.azurewebsiets.RG` via `az resource move`; verified assigned `ns*-34.azure-dns.*` name servers were preserved. Fixed `dnsZones` import ID casing, dropped legacy `retained_dns_writer`, adopted zone + `@`/`*` A records, cut over A records from `20.175.240.12` to `20.116.164.206` (`6b8f350`), recreated `DNS Zone Contributor` on the moved zone in `dns_identity/`, and repointed `certificates/` Issuers. Public `1.1.1.1` DNS and strict HTTPS checks passed for both `azurewebsiets.net` and `test.azurewebsiets.net` (`200 OK`, 1,836 B); all post-apply plans returned `No changes`.
 
-**Validation:** Compare all records and assigned nameservers before/after, query
-authoritative and recursive DNS, verify restored DNS permissions and a controlled
-certificate challenge against the destination group. No live check ran now.
+### [x] 2.5 Prove data preservation and replacement workload restoration
 
-**Completion criteria:** The original zone is in `Personal.Workload.AKS.azurewebsiets.RG`,
-DNS and certificates still work against the current traffic target, and exactly
-one Terraform owner tracks its new zone/record IDs.
+**Completion notes (2026-12-12):** All five workloads on `Personal-AKS` passed end-to-end live verification both before and after deleting Benthic:
+- `https://superfactorymanager.ca/` and `https://www.superfactorymanager.ca/`: `200 OK` (strict TLS, 4,349 B `text/html` matching backed-up `sfmwebsiteprod/webcontent/index.html`), HTTP `308` redirect.
+- `https://azurewebsiets.net/` and `https://test.azurewebsiets.net/`: `200 OK` (strict wildcard TLS, 1,836 B `text/html` matching backed-up `azurewebsietsweba3bky/webcontent/index.html`), HTTP `308` redirect.
+- `https://github-readme-stats.teamdman.ca/healthz` and `?username=TeamDman`: `200 OK` (`image/svg+xml`), and `teamygithubreadmestats` Key Vault verified accessible (`github-token` enabled).
+- `http://20.116.164.206/` and `http://130.107.41.55/` (`NGINX-Hello`): `200 OK` (84 B matching backed-up `nginxhellowebft3xik/webcontent/index.html`).
+- `https://raddest.ca/bull-run`: `200 OK`.
+All post-apply plans across every moved/repointed root returned `No changes`, and every state blob and legacy state was backed up under NTFS-restricted `ignore/deployments/`.
 
-### [ ] 2.5 Prove data preservation and replacement workload restoration
+### [x] 2.6 Remove the CloudTerrastodon test vault, empty Raddest DNS RG, and unused AI RG
 
-**Work:** Close G7. Inventory/checksum all three live `webcontent` containers and
-preserve or restore the complete content; include SFM's separate static upload.
-Retain required secret material privately, bind replacement OIDC identities and
-DNS permissions, select the intended available images and compatible platform
-versions, and compare relevant live/source configuration beyond object names.
+**Completion notes (2026-12-12):** Audited all three groups read-only before deletion (zero locks across all three):
+- **`CACN-Raddest-DNS-RG`:** confirmed empty (`0` resources); deleted.
+- **`CACN-CloudTerrastodon-Test-RG`:** confirmed sole resource was Key Vault `arbitraryname` (`canadacentral`, purge protection off, `0` secrets, `0` keys, `0` certificates); deleted with no replacement per U28/U57.
+- **`TEAMY-AI-PROD-RG`:** backed up legacy states (`azure-ai-foundry.tfstate` and `CACN-Terraform-PROD-RG - resource group.tfstate`) to `ignore/retirements/20261212/`. Confirmed `teamyaiprodsa` had `0` blobs in all four AzureML containers and `teamyaiprodkv` held only 8 auto-generated AzureML/Foundry connection secrets (purge protection off). Recorded provenance before deletion: Terraform source lives in `TeamDman/iac-azure-ai` (`ff46219`: `TEAMY-AI-PROD-AIF` Hub and `TEAMY-AI-PROD-MAIN-PROJ` Project in `canadaeast`, `teamyaiprodkv`, `teamyaiprodsa`), plus portal/CLI-created `domin-mmce1as3-eastus2` (`AIServices` `S0` in `eastus2`) with three `GlobalStandard` deployments (`teamy-gpt-5.3-codex` `2026-02-24` cap 150, `teamy-gpt-5-nano` `2025-08-07` cap 250, `teamy-gpt-5.4` `2026-03-05` cap 150). Deleted `TEAMY-AI-PROD-RG` cleanly; `az group list` confirms all three groups are absent.
 
-**Validation:** Compare content checksums and host-specific rendered pages, test
-both hello routes, Stats API/Key Vault access, replacement image pulls and
-controlled certificate issuance. Exercise encoded path/sanitization and
-legitimate versus aliased request-header behavior against the actual NGINX
-backends before traffic cutover; the 2.0f controller log raised the path advisory
-while no applications were installed. Resolve unexplained live objects or configuration
-differences before DNS traffic cutover. These tests are later authorized work.
+### [ ] 2.7 Configure subscription budget alerts with email notifications
 
-**Completion criteria:** The replacement serves the intended content and APIs
-with working TLS and identities; rollback remains usable. A matching application
-list or successful `validate` alone does not satisfy this item.
+**Purpose:** Prevent another unexpected billing-limit pause (like November 2026) by alerting early on actual and forecasted monthly spend across subscription `6cb7032f-2437-4f5e-91e8-676cb67e5444` (tracks [TODO.md](../TODO.md)).
 
-### [ ] 2.6 Remove the CloudTerrastodon test vault without replacement
+**Proposed layout (OpenTofu sibling roots under `sub/aafc/rg/Personal.Core.Budget.RG/`):**
+- `resource_group/`: owns `Personal.Core.Budget.RG` in `canadacentral` with `prevent_destroy = true` and a single `resource_group` output (per `AGENTS.md`).
+- `budget/`: looks up `Personal.Core.Budget.RG`, creates `azurerm_monitor_action_group.billing_email` (global location, email receiver) and `azurerm_consumption_budget_subscription.monthly` (`time_grain = "Monthly"`, fixed `start_date` at the first of the current month with `lifecycle { ignore_changes = [time_period[0].start_date] }` so future plans do not recreate the budget), attaching both `contact_groups` (the Action Group ID) and `contact_emails` across actual and forecasted thresholds.
+- Backend keys: `resource-groups/Personal.Core.Budget.RG/resource_group.tfstate` and `resource-groups/Personal.Core.Budget.RG/budget.tfstate` in `personalcorestatefile/statefiles` (`# subscription_id` commented, `tenant_id` and `resource_provider_registrations = "none"` in `provider.azurerm.tf`, `azurerm = "= 4.81.0"`).
 
-**Work:** Per U28, plan removal of `CACN-CloudTerrastodon-Test-RG` and its sole
-observed resource, Key Vault `arbitraryname`. Refresh the nonsecret resource,
-dependency and ownership inventory; establish whether any retained secret/data
-custody is needed, and prepare the exact deletion scope for separate execution
-authorization. Do not create a replacement group or vault. Keep AI retirement
-under its independent G5 decision.
+**Open inputs to confirm with the user before writing/applying:**
+- Monthly budget amount (currency/dollar cap matching the subscription's monthly credit or spend target).
+- Threshold percentages (suggested default: `50%` Actual, `80%` Actual, `100%` Forecasted).
+- Target email address for the Action Group receiver (default `TeamDman9201@gmail.com` or another address).
 
-**Validation:** Later dependency/owner review and explicit deletion-scope review,
-followed by a post-removal inventory only when execution is authorized.
+**Validation:**
+- Run `cloud_terrastodon.exe terraform reflow --recursive sub/aafc/rg/Personal.Core.Budget.RG`, `tofu validate`, and schema-deprecation audit (`0` warnings/deprecations).
+- Review saved `tofu plan`s for `resource_group/` then `budget/`, apply on approval, verify `az consumption budget list` and Action Group test notification, confirm zero-change post-apply plans, and back up both remote state blobs.
 
-**Completion criteria:** The approved test resources are removed with no new
-deployment, required retained material has custody, and unrelated groups remain
-untouched. No deletion is performed or authorized by this source phase.
+**Completion criteria:** Monthly subscription budget and email Action Group are live in Azure, verified with zero drift, and [TODO.md](../TODO.md) is cleared.
 
 ## Risks and controls
 

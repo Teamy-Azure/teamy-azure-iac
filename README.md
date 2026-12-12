@@ -16,13 +16,14 @@ belong directly in source. Generated IDs use fixed-name data lookups. The
 
 | Personal boundary | Source scope |
 | --- | --- |
-| `Personal.Core.StateFile.RG` | Initial state storage and private `statefiles` container. |
-| `Personal.Core.Networking.RG` | Independent `10.204.0.0/16` VNet, reserved subnets and state-account subnet access. |
-| `Personal.Core.AKS.RG` | Deployed AKS, Traefik and cert-manager platform. |
-| `Personal.Workload.AKS.NGINX-Hello.RG` | Separate RG owner, retained hello storage adoption and Kubernetes runtime. |
-| `Personal.Workload.AKS.SFM-Website.RG` | Retained storage/DNS adoption, replacement identity, website and DNS01 certificates. |
-| `Personal.Workload.AKS.azurewebsiets.RG` | Existing `azurewebsiets.net` zone/storage adoption, identity, website and DNS01 certificates. |
-| `Personal.Workload.AKS.GitHub-README-Stats.RG` | Protected vault adoption, replacement identity, pinned Stats runtime and HTTP01/TLS routing. |
+| `Personal.Core.StateFile.RG` | Deployed state storage (`personalcorestatefile`) and private `statefiles` container (2 local bootstrap roots). |
+| `Personal.Core.Networking.RG` | Deployed `10.204.0.0/16` VNet, reserved subnets, and state-account subnet access (3 roots). |
+| `Personal.Core.AKS.RG` | Deployed `Personal-AKS` (1.35.8), Traefik v3.7.14, and cert-manager v1.21.2 (4 roots). |
+| `Personal.Workload.AKS.NGINX-Hello.RG` | Deployed RG, adopted `nginxhellowebft3xik` storage, and Kubernetes runtime (3 roots). |
+| `Personal.Workload.AKS.SFM-Website.RG` | Deployed RG, adopted `sfmwebsiteprod` storage and `superfactorymanager.ca` DNS, identity, website, and DNS-01 certificates (6 roots). |
+| `Personal.Workload.AKS.azurewebsiets.RG` | Deployed RG, adopted `azurewebsietsweba3bky` storage and `azurewebsiets.net` DNS, identity, website, and DNS-01 certificates (6 roots). |
+| `Personal.Workload.AKS.GitHub-README-Stats.RG` | Deployed RG, adopted `teamygithubreadmestats` Key Vault, workload identity, pinned Stats runtime, and HTTP-01/TLS routing (5 roots). |
+| `Personal.Workload.Raddest.RG` | Deployed RG, adopted `raddest.ca` zone, apex/kriegsspiel DNS, storage, content uploads, website runtime, and HTTP-01/TLS routing (7 roots). |
 
 Each directory with Terraform files is an independent root, with its own state
 lifecycle. New roots sit below `sub/aafc/rg/<resource-group>/`. There is no umbrella
@@ -48,19 +49,35 @@ that manages Azure resources reads it through an Azure resource-group data sourc
 Kubernetes roots use explicit candidate-cluster credentials. Deploy the group first;
 separate roots do not automatically orchestrate one another.
 
-NGINX hello now has separate workload source in
-`Personal.Workload.AKS.NGINX-Hello.RG`, with `resource_group/`, `storage_account/`
-and `kubernetes/` siblings. Core AKS contains only its 4 deployed platform roots.
-The [hello workload handoff](sub/aafc/rg/Personal.Workload.AKS.NGINX-Hello.RG/README.md)
-owns storage preservation/adoption and runtime instructions. The existing Azure
-account remains in its legacy group until a separately authorized move.
+NGINX hello lives in `Personal.Workload.AKS.NGINX-Hello.RG`, with deployed
+`resource_group/`, `storage_account/`, and `kubernetes/` siblings. Core AKS
+contains only its 4 deployed platform roots. See the
+[hello workload README](sub/aafc/rg/Personal.Workload.AKS.NGINX-Hello.RG/README.md).
 
 The legacy `Teamy-Infrastructure-as-Code-RG` and `TEAMY-NETWORK-RG` roots remain
-unchanged while their consumers are separated. Their presence here does not mean
-the new Personal configuration has adopted them. The old network still supports
-the reference deployment's agents.
+unchanged while Reference Architecture consumers transition to `Work.Reference.*`
+in the separate `Reference-Architecture` repository.
 
 ## Migration status
+
+**Personal migration complete (2026-12-12):** All 36 Personal roots (2 local
+bootstrap roots and 34 remote Azure-backed roots across 8 Personal groups plus
+the AKS-managed `Personal.Core.AKS.Nodes.RG`) are deployed, verified drift-free,
+and backed up under `ignore/`. All five workloads serve live traffic on
+`Personal-AKS`: `superfactorymanager.ca`, `azurewebsiets.net`,
+`github-readme-stats.teamdman.ca`, `raddest.ca` / `kriegsspiel.raddest.ca`, and
+NGINX hello.
+
+The retired legacy groups (`CACN-Cluster-Benthic-PROD-RG` plus its managed node
+group, `CACN-ClusterWorkload-Benthic-{nginx,sfm-website,azurewebsiets}-PROD-RG`,
+`TEAMY-GitHub-README-Stats-RG`, `CACN-Raddest-DNS-RG`,
+`CACN-CloudTerrastodon-Test-RG`, and `TEAMY-AI-PROD-RG`) have been deleted after
+backing up all legacy states and content. Remaining follow-ups in
+[docs/personal-migration.md](docs/personal-migration.md) are subscription budget
+alerts (`2.7`) and migrating/retiring the remaining five legacy/reference groups
+under `Work.Reference.Core.*` and `Work.Reference.Workload.*` (`2.1`–`2.2`).
+
+### Historical rollout log
 
 Phase 1 source is complete. The user authorized the first Phase 2 bootstrap:
 `Personal.Core.StateFile.RG/resource_group`, followed by its `storage_account`
@@ -199,12 +216,11 @@ The original operator's access was verified during bootstrap. Later authorized
 deployments must create each remaining `resource_group/` before its sibling
 components. Networking followed that order on 18 October 2026.
 
-All 27 Personal Azure backends are fully specified as literals in each root's
-`terraform.backend.tf`, using Entra and Azure CLI authentication. The 2 bootstrap
-roots retain their local backends. Redundant backend example files are removed.
-12 remote roots and the 2 local bootstrap roots are deployed. The other 15 are
-uninitialized: hello storage adoption, Stats vault adoption and certificates,
-and the 12 website roots.
+All 34 Personal remote Azure backends are fully specified as literals in each
+root's `terraform.backend.tf`, using Entra and Azure CLI authentication; the 2
+bootstrap roots retain their local backends. All 36 Personal roots are deployed
+and verified with zero drift as of 2026-12-12. (Historical October–November
+milestones below are preserved for provenance.)
 
 Before the hello deployment, the source-only workload-layout refactor added its
 RG owner and retained every deployed state key. At that point, 9 roots were
