@@ -3,7 +3,6 @@ resource "kubernetes_ingress_v1" "frontend" {
     name = "frontend"
     namespace = kubernetes_namespace_v1.this.metadata[0].name
     annotations = {
-      "kubernetes.io/ingress.class" = "traefik"
       "cert-manager.io/issuer" = "letsencrypt-prod"
       "traefik.ingress.kubernetes.io/router.entrypoints" = "websecure"
       "traefik.ingress.kubernetes.io/router.tls" = "true"

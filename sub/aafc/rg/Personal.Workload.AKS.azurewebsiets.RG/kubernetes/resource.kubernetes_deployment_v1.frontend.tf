@@ -26,6 +26,13 @@ resource "kubernetes_deployment_v1" "frontend" {
           port {
             container_port = 80
           }
+          readiness_probe {
+            http_get {
+              path = "/"
+              port = 80
+            }
+            initial_delay_seconds = 5
+          }
           resources {
             requests = {
               cpu = "250m", memory = "50Mi"
@@ -57,9 +64,12 @@ resource "kubernetes_deployment_v1" "frontend" {
             driver = "blob.csi.azure.com"
             read_only = true
             volume_attributes = {
-              containerName = "webcontent"
-              secretName = kubernetes_secret_v1.storage_account.metadata[0].name
-              mountOptions = "-o allow_other --file-cache-timeout-in-seconds=120"
+              containerName   = "webcontent"
+              storageAccount  = data.azurerm_storage_account.main.name
+              secretName      = kubernetes_secret_v1.storage_account.metadata[0].name
+              secretNamespace = kubernetes_namespace_v1.this.metadata[0].name
+              protocol        = "fuse2"
+              mountOptions    = "-o allow_other --disable-kernel-cache=true --file-cache-timeout=0 --attr-cache-timeout=0"
             }
           }
         }
