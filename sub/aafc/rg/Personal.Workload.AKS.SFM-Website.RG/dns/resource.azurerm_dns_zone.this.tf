@@ -1,6 +1,6 @@
 import {
   to = azurerm_dns_zone.this
-  id = "/subscriptions/6cb7032f-2437-4f5e-91e8-676cb67e5444/resourceGroups/Personal.Workload.AKS.SFM-Website.RG/providers/Microsoft.Network/dnszones/superfactorymanager.ca"
+  id = "/subscriptions/6cb7032f-2437-4f5e-91e8-676cb67e5444/resourceGroups/Personal.Workload.AKS.SFM-Website.RG/providers/Microsoft.Network/dnsZones/superfactorymanager.ca"
 }
 
 resource "azurerm_dns_zone" "this" {

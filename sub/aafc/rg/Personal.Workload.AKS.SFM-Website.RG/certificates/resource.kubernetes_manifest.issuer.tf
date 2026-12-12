@@ -17,7 +17,7 @@ resource "kubernetes_manifest" "issuer" {
             dns01 = {
               azureDNS = {
                 subscriptionID = "6cb7032f-2437-4f5e-91e8-676cb67e5444"
-                resourceGroupName = "CACN-ClusterWorkload-Benthic-sfm-website-PROD-RG"
+                resourceGroupName = "Personal.Workload.AKS.SFM-Website.RG"
                 hostedZoneName = "superfactorymanager.ca"
                 environment = "AzurePublicCloud"
                 managedIdentity = {
