@@ -33,7 +33,7 @@ resource "azurerm_kubernetes_cluster" "this" {
   default_node_pool {
     name = "system"
     node_count = 1
-    vm_size = "Standard_D4s_v5"
+    vm_size = "Standard_B2s"
     os_sku = "Ubuntu"
     vnet_subnet_id = data.azurerm_subnet.aks.id
     orchestrator_version = "1.35.8"

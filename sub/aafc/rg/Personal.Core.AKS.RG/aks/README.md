@@ -11,16 +11,22 @@ RBAC grant to the existing Entra admin group. Configuration values are literals;
 there are no input variables. The operator's current IPv4 is discovered through
 HTTPS for the API allowlist and is not committed.
 
-The source selects AKS `1.35.8`, one Ubuntu `Standard_D4s_v5` system node, Azure
+The source selects AKS `1.35.8`, one Ubuntu `Standard_B2s` system node, Azure
 CNI Overlay, pod range `10.242.0.0/16`, service range `10.243.0.0/16` and DNS
 `10.243.0.10`. It uses the existing Personal AKSSubnet (`10.204.4.0/22`). OIDC,
 workload identity and Blob/Disk/File CSI are enabled; local accounts and
 run-command are disabled. AKS creates `Personal.Core.AKS.Nodes.RG` itself.
 Do not create that group separately.
 
-Preflight confirmed regional version/SKU availability, sufficient quota for a
+On 16 December 2026, Terraform rotated the system pool to one Standard_B2s.
+The azurewebsiets frontend CPU request was reduced from 250m to 50m to fit
+the workload on the 1900m allocatable CPU. A follow-up reduced all four
+NGINX sites to 25m each and set Stats and Traefik to 50m each. Microsoft lists B-series as
+unsupported for system pools despite this successful deployment.
+
+Original deployment preflight confirmed regional version/SKU availability, sufficient quota for a
 4-vCPU node plus a 4-vCPU surge node, and operator membership in the retained
-admin group. Runtime checks now confirm `Personal-AKS` 1.35.8 is Succeeded and
+admin group. Original checks confirmed `Personal-AKS` 1.35.8 is Succeeded and
 Running, with one Ready Standard_D4s_v5 node and all 17 system pods healthy.
 CoreDNS and Blob/Disk/File CSI components and registrations passed checks.
 Network/security readbacks confirmed the declared settings, including disabled

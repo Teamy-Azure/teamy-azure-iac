@@ -49,7 +49,7 @@ resource "kubernetes_deployment_v1" "frontend" {
             initial_delay_seconds = 10
           }
           resources {
-            requests = { cpu = "100m", memory = "64Mi" }
+            requests = { cpu = "50m", memory = "64Mi" }
             limits = { cpu = "250m", memory = "256Mi" }
           }
         }

@@ -35,7 +35,7 @@ resource "kubernetes_deployment_v1" "frontend" {
           }
           resources {
             requests = {
-              cpu = "100m", memory = "128Mi"
+              cpu = "25m", memory = "128Mi"
             }
             limits = {
               cpu = "500m", memory = "512Mi"

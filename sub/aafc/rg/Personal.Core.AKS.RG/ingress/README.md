@@ -38,7 +38,7 @@ separate Traefik `/ping` listener.
 The static configuration is mounted from the managed ConfigMap. Its checksum in
 the Pod template rolls the Deployment when configuration changes. Writable
 `/tmp` and `/data` use ephemeral volumes; cert-manager and workload TLS Secrets
-own certificate persistence. Requests are `100m` CPU and `128Mi` memory, with a
+own certificate persistence. Requests are `50m` CPU and `128Mi` memory, with a
 `256Mi` memory limit. This small initial allocation must be checked under live
 traffic before migration acceptance.
 

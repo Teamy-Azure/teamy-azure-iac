@@ -21,7 +21,7 @@ resource "kubernetes_deployment_v1" "frontend" {
           image = "nginx:stable-alpine@sha256:970364228b1e4f932abc22d321932816782cca8a20b85a77552a7cfe9acfb3b5"
           port { container_port = 80 }
           resources {
-            requests = { cpu = "100m", memory = "50Mi" }
+            requests = { cpu = "25m", memory = "50Mi" }
             limits = { cpu = "500m", memory = "512Mi" }
           }
           readiness_probe {

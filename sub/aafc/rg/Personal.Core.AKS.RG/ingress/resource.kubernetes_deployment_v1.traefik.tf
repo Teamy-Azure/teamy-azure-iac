@@ -80,7 +80,7 @@ resource "kubernetes_deployment_v1" "traefik" {
             capabilities { drop = ["ALL"] }
           }
           resources {
-            requests = { cpu = "100m", memory = "128Mi" }
+            requests = { cpu = "50m", memory = "128Mi" }
             limits = { memory = "256Mi" }
           }
           volume_mount {
